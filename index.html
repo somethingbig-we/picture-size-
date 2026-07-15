@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Size Reducer</title>
+<style>
+  :root{
+    --paper:#F5F3EC;
+    --paper-line:#DCD5C3;
+    --ink:#1E2B23;
+    --ink-soft:#54604F;
+    --accent:#2D6A63;
+    --accent-dark:#1F4B46;
+    --gold:#A9791F;
+    --card:#FFFEFA;
+    --danger:#8C3A2B;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--paper-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+    background-size: 100% 32px, 32px 100%;
+    background-position: 0 0;
+    color:var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 40px 18px 80px;
+  }
+  .wrap{ width:100%; max-width:760px; }
+
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom: 6px;
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent-dark);
+    font-weight:700;
+  }
+  h1{
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 34px;
+    font-weight: 700;
+    margin: 4px 0 0;
+    letter-spacing:-0.01em;
+  }
+  .file-ref{
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:right;
+    line-height:1.5;
+  }
+  .subtitle{
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1.5;
+    margin: 14px 0 30px;
+    max-width: 56ch;
+  }
+
+  .dropzone{
+    position:relative;
+    background:var(--card);
+    border: 2px dashed #B7AD93;
+    border-radius:4px;
+    padding: 48px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color: var(--accent);
+    background: #FBFAF5;
+  }
+  .dropzone.drag{ background:#EFF6F0; }
+  .dz-mark{
+    font-size:13px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--accent-dark);
+    font-weight:700;
+    margin-bottom:10px;
+  }
+  .dz-main{
+    font-size:18px;
+    font-weight:600;
+    margin-bottom:6px;
+  }
+  .dz-sub{
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  input[type=file]{ display:none; }
+
+  /* Mode toggle */
+  .mode-toggle{
+    display:flex;
+    margin: 26px 0 0;
+    border:1px solid var(--paper-line);
+    border-radius:4px;
+    overflow:hidden;
+    background:var(--card);
+  }
+  .mode-btn{
+    flex:1;
+    padding:12px 14px;
+    text-align:center;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+    background:var(--card);
+    color:var(--ink-soft);
+    border:none;
+    border-right:1px solid var(--paper-line);
+    font-family:inherit;
+  }
+  .mode-btn:last-child{ border-right:none; }
+  .mode-btn.active{
+    background: var(--accent);
+    color:#fff;
+  }
+  .mode-hint{
+    font-size:12px;
+    color:var(--ink-soft);
+    padding: 8px 4px 0;
+  }
+
+  /* Controls */
+  .controls{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+    margin: 14px 0 8px;
+    padding: 16px 20px;
+    background: var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:4px;
+  }
+  .ctrl-group{ display:flex; flex-direction:column; gap:4px; flex:1; min-width:180px; }
+  .ctrl-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--ink-soft);
+    font-weight:700;
+    display:flex;
+    justify-content:space-between;
+  }
+  input[type=range]{
+    accent-color: var(--accent);
+    width:100%;
+  }
+  select, input[type=number]{
+    font-size:14px;
+    padding:6px 8px;
+    border:1px solid var(--paper-line);
+    border-radius:3px;
+    background:#fff;
+    color:var(--ink);
+    font-family:inherit;
+    width:100%;
+  }
+  .kb-input-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .kb-input-row input{ width:90px; }
+  .kb-presets{
+    display:flex;
+    gap:6px;
+  }
+  .kb-preset{
+    font-size:12px;
+    padding:5px 9px;
+    border:1px solid var(--paper-line);
+    background:#fff;
+    border-radius:20px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    font-weight:600;
+  }
+  .kb-preset:hover, .kb-preset.active{
+    border-color:var(--accent);
+    color:var(--accent-dark);
+    background:#EFF6F0;
+  }
+
+  /* Results list */
+  .results{ margin-top: 30px; display:flex; flex-direction:column; gap:14px; }
+  .item{
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:4px;
+    padding:16px 18px;
+    display:grid;
+    grid-template-columns:56px 1fr auto;
+    gap:14px;
+    align-items:center;
+  }
+  .item img{
+    width:56px; height:56px; object-fit:cover;
+    border-radius:3px;
+    border:1px solid var(--paper-line);
+  }
+  .item-name{
+    font-weight:600;
+    font-size:14.5px;
+    margin-bottom:4px;
+    word-break:break-all;
+  }
+  .item-meta{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  .badge{
+    display:inline-block;
+    background: #E8F1EA;
+    color: var(--accent-dark);
+    font-weight:700;
+    font-size:11.5px;
+    padding:2px 7px;
+    border-radius:20px;
+    border:1px solid #C7DECB;
+  }
+  .badge.pending{ background:#F1EEE3; color:var(--ink-soft); border-color:var(--paper-line); }
+  .badge.warn{ background:#F7E9E1; color:var(--danger); border-color:#E7C7B6; }
+  .item-actions{ display:flex; gap:8px; align-items:center; }
+  .dl-btn, .allbtn{
+    background: var(--accent);
+    color:#fff;
+    border:none;
+    padding:8px 14px;
+    border-radius:3px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .dl-btn:hover, .allbtn:hover{ background:var(--accent-dark); }
+  .dl-btn:disabled{ background:#C9C2AC; cursor:default; }
+
+  .toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top: 22px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .stamp{
+    font-family: Georgia, serif;
+    font-size:13px;
+    color:var(--accent-dark);
+    border:1.5px solid var(--accent-dark);
+    padding: 6px 12px;
+    border-radius: 3px;
+    transform: rotate(-1.5deg);
+    font-weight:700;
+    letter-spacing:.03em;
+  }
+  .clear-btn{
+    background:none;
+    border:1px solid var(--paper-line);
+    color:var(--ink-soft);
+    font-size:13px;
+    padding:8px 12px;
+    border-radius:3px;
+    cursor:pointer;
+  }
+  .clear-btn:hover{ border-color:var(--danger); color:var(--danger); }
+
+  footer{
+    margin-top:56px;
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:center;
+    max-width:56ch;
+    line-height:1.6;
+  }
+  footer strong{ color:var(--ink); }
+
+  @media (max-width:520px){
+    h1{font-size:26px;}
+    .item{grid-template-columns:44px 1fr; grid-template-rows:auto auto;}
+    .item-actions{grid-column:1/-1; justify-content:flex-end;}
+    header{flex-direction:column; align-items:flex-start; gap:6px;}
+    .file-ref{text-align:left;}
+    .controls{flex-direction:column; align-items:stretch;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">File Utility · No Upload Required</div>
+      <h1>Image Size Reducer</h1>
+    </div>
+    <div class="file-ref">Easy to use<br>quick</div>
+  </header>
+
+  <p class="subtitle">Shrink photos, signatures, and scanned documents to fit under the file-size limits on online forms (e.g. 500 KB, 200 KB, 100 KB). Easy to use — Very Quick.</p>
+
+  <div class="dropzone" id="dropzone">
+    <div class="dz-mark">Step 01 — Select Files</div>
+    <div class="dz-main">Drop images here, or click to browse</div>
+    <div class="dz-sub">JPG, PNG, or WebP · any number of files</div>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeTargetBtn">Target a file size</button>
+    <button class="mode-btn" id="modeQualityBtn">Set quality manually</button>
+  </div>
+
+  <div id="targetControls" class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Maximum file size</span>
+      <div class="kb-input-row">
+        <input type="number" id="targetKb" min="10" max="20000" value="500">
+        <span style="font-size:13px;color:var(--ink-soft);">KB</span>
+      </div>
+      <div class="kb-presets">
+        <button class="kb-preset" data-kb="100">100 KB</button>
+        <button class="kb-preset active" data-kb="500">500 KB</button>
+        <button class="kb-preset" data-kb="1024">1 MB</button>
+        <button class="kb-preset" data-kb="2048">2 MB</button>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Max width (optional)</span>
+      <select id="maxWidth">
+        <option value="0">No resizing</option>
+        <option value="2560">2560px (large)</option>
+        <option value="1920" selected>1920px (recommended)</option>
+        <option value="1280">1280px (small)</option>
+        <option value="800">800px (form thumbnail)</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="qualityControls" class="controls" style="display:none;">
+    <div class="ctrl-group">
+      <span class="ctrl-label"><span>Quality</span><span id="qualityVal">70%</span></span>
+      <input type="range" id="qualitySlider" min="10" max="95" value="70">
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Max width</span>
+      <select id="maxWidth2">
+        <option value="0">No resizing</option>
+        <option value="2560">2560px (large)</option>
+        <option value="1920" selected>1920px (recommended)</option>
+        <option value="1280">1280px (small)</option>
+        <option value="800">800px (form thumbnail)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="controls" style="margin-top:0;">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Output format</span>
+      <select id="outFormat">
+        <option value="image/jpeg" selected>JPEG (best for target-size mode)</option>
+        <option value="image/webp">WebP</option>
+        <option value="image/png">PNG (lossless, can't hit small targets)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="stamp" id="stamp" style="visibility:hidden;">— pending —</div>
+    <div style="display:flex; gap:8px;">
+      <button class="allbtn" id="downloadAllBtn" style="display:none;">Download all</button>
+      <button class="clear-btn" id="clearBtn" style="display:none;">Clear list</button>
+    </div>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <footer>
+    <strong>How it works:</strong> in target-size mode, each image is re-compressed at decreasing quality levels (and shrunk if needed) until it fits under your limit.
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const results = document.getElementById('results');
+
+const modeTargetBtn = document.getElementById('modeTargetBtn');
+const modeQualityBtn = document.getElementById('modeQualityBtn');
+const targetControls = document.getElementById('targetControls');
+const qualityControls = document.getElementById('qualityControls');
+
+const targetKbInput = document.getElementById('targetKb');
+const kbPresets = document.querySelectorAll('.kb-preset');
+const maxWidthSel = document.getElementById('maxWidth');
+const maxWidthSel2 = document.getElementById('maxWidth2');
+
+const qualitySlider = document.getElementById('qualitySlider');
+const qualityVal = document.getElementById('qualityVal');
+const outFormatSel = document.getElementById('outFormat');
+const downloadAllBtn = document.getElementById('downloadAllBtn');
+const clearBtn = document.getElementById('clearBtn');
+const stamp = document.getElementById('stamp');
+
+let items = [];
+let idSeq = 0;
+let mode = 'target'; // 'target' | 'quality'
+
+// --- Mode toggle ---
+modeTargetBtn.addEventListener('click', () => {
+  mode = 'target';
+  modeTargetBtn.classList.add('active');
+  modeQualityBtn.classList.remove('active');
+  targetControls.style.display = 'flex';
+  qualityControls.style.display = 'none';
+});
+modeQualityBtn.addEventListener('click', () => {
+  mode = 'quality';
+  modeQualityBtn.classList.add('active');
+  modeTargetBtn.classList.remove('active');
+  qualityControls.style.display = 'flex';
+  targetControls.style.display = 'none';
+});
+
+kbPresets.forEach(btn => {
+  btn.addEventListener('click', () => {
+    kbPresets.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    targetKbInput.value = btn.dataset.kb;
+  });
+});
+targetKbInput.addEventListener('input', () => {
+  kbPresets.forEach(b => b.classList.toggle('active', b.dataset.kb === targetKbInput.value));
+});
+
+qualitySlider.addEventListener('input', () => {
+  qualityVal.textContent = qualitySlider.value + '%';
+});
+
+// --- File handling ---
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+function handleFiles(fileList) {
+  const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  files.forEach(file => {
+    const id = idSeq++;
+    const thumbUrl = URL.createObjectURL(file);
+    const entry = { id, file, thumbUrl, origSize: file.size, resultBlob: null, resultSize: null, status: 'pending', metQuota: true };
+    items.push(entry);
+    renderItem(entry);
+    processEntry(entry);
+  });
+  downloadAllBtn.style.display = 'inline-block';
+  clearBtn.style.display = 'inline-block';
+}
+
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function renderItem(entry) {
+  const row = document.createElement('div');
+  row.className = 'item';
+  row.id = 'item-' + entry.id;
+  row.innerHTML = `
+    <img src="${entry.thumbUrl}" alt="">
+    <div>
+      <div class="item-name">${entry.file.name}</div>
+      <div class="item-meta">
+        <span>${fmtSize(entry.origSize)}</span>
+        <span id="arrow-${entry.id}"></span>
+        <span class="badge pending" id="badge-${entry.id}">Processing…</span>
+      </div>
+    </div>
+    <div class="item-actions">
+      <button class="dl-btn" id="dl-${entry.id}" disabled>Download</button>
+    </div>
+  `;
+  results.appendChild(row);
+}
+
+function updateStamp() {
+  const done = items.filter(i => i.status === 'done');
+  if (!done.length) { stamp.style.visibility = 'hidden'; return; }
+  const origTotal = done.reduce((s, i) => s + i.origSize, 0);
+  const newTotal = done.reduce((s, i) => s + i.resultSize, 0);
+  const pct = origTotal > 0 ? Math.round((1 - newTotal / origTotal) * 100) : 0;
+  stamp.style.visibility = 'visible';
+  stamp.textContent = `Reduced ${pct}% · ${fmtSize(origTotal)} → ${fmtSize(newTotal)}`;
+}
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+function canvasToBlob(canvas, format, quality) {
+  return new Promise(resolve => {
+    canvas.toBlob(blob => resolve(blob), format, quality);
+  });
+}
+
+function drawToCanvas(img, width, height, format) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (format === 'image/jpeg') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas;
+}
+
+async function processEntry(entry) {
+  const format = outFormatSel.value;
+  const img = await loadImage(entry.thumbUrl);
+  let baseWidth = img.width;
+  let baseHeight = img.height;
+
+  if (mode === 'quality') {
+    const quality = parseInt(qualitySlider.value, 10) / 100;
+    const maxWidth = parseInt(maxWidthSel2.value, 10);
+    let width = baseWidth, height = baseHeight;
+    if (maxWidth && width > maxWidth) {
+      height = Math.round(height * (maxWidth / width));
+      width = maxWidth;
+    }
+    const canvas = drawToCanvas(img, width, height, format);
+    const blob = await canvasToBlob(canvas, format, format === 'image/png' ? undefined : quality);
+    finalizeEntry(entry, blob, format, true);
+    return;
+  }
+
+  // Target-size mode: try decreasing quality, then shrink dimensions if still too big.
+  const targetKb = Math.max(10, parseInt(targetKbInput.value, 10) || 500);
+  const targetBytes = targetKb * 1024;
+  const userMaxWidth = parseInt(maxWidthSel.value, 10);
+
+  if (userMaxWidth && baseWidth > userMaxWidth) {
+    baseHeight = Math.round(baseHeight * (userMaxWidth / baseWidth));
+    baseWidth = userMaxWidth;
+  }
+
+  if (format === 'image/png') {
+    // PNG is lossless -- quality slider doesn't apply. Just downscale until it fits, or give up.
+    let width = baseWidth, height = baseHeight;
+    let blob = await canvasToBlob(drawToCanvas(img, width, height, format), format);
+    let tries = 0;
+    while (blob.size > targetBytes && tries < 8 && width > 100) {
+      width = Math.round(width * 0.85);
+      height = Math.round(height * 0.85);
+      blob = await canvasToBlob(drawToCanvas(img, width, height, format), format);
+      tries++;
+    }
+    finalizeEntry(entry, blob, format, blob.size <= targetBytes);
+    return;
+  }
+
+  // JPEG / WebP: binary-search-ish descent through quality, then shrink if needed.
+  let width = baseWidth, height = baseHeight;
+  let bestBlob = null;
+  const qualitySteps = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.12];
+  let shrinkPasses = 0;
+
+  while (shrinkPasses < 6) {
+    bestBlob = null;
+    for (const q of qualitySteps) {
+      const canvas = drawToCanvas(img, width, height, format);
+      const blob = await canvasToBlob(canvas, format, q);
+      if (blob.size <= targetBytes) {
+        bestBlob = blob;
+        break;
+      }
+      bestBlob = blob; // keep the smallest attempt so far even if over
+    }
+    if (bestBlob && bestBlob.size <= targetBytes) break;
+    // still too big even at lowest quality -> shrink dimensions and retry
+    if (width <= 150) break;
+    width = Math.round(width * 0.8);
+    height = Math.round(height * 0.8);
+    shrinkPasses++;
+  }
+
+  finalizeEntry(entry, bestBlob, format, bestBlob.size <= targetBytes);
+}
+
+function finalizeEntry(entry, blob, format, metQuota) {
+  entry.resultBlob = blob;
+  entry.resultSize = blob.size;
+  entry.status = 'done';
+  entry.metQuota = metQuota;
+  entry.outExt = format === 'image/png' ? 'png' : (format === 'image/webp' ? 'webp' : 'jpg');
+  finishItem(entry);
+}
+
+function finishItem(entry) {
+  const badge = document.getElementById('badge-' + entry.id);
+  const arrow = document.getElementById('arrow-' + entry.id);
+  const dlBtn = document.getElementById('dl-' + entry.id);
+  const pct = Math.round((1 - entry.resultSize / entry.origSize) * 100);
+  arrow.textContent = '→ ' + fmtSize(entry.resultSize);
+  if (mode === 'target' && !entry.metQuota) {
+    badge.textContent = 'Still over limit';
+    badge.classList.add('warn');
+    badge.classList.remove('pending');
+  } else {
+    badge.textContent = pct > 0 ? `−${pct}%` : 'no change';
+    badge.classList.remove('pending', 'warn');
+  }
+  dlBtn.disabled = false;
+  dlBtn.onclick = () => downloadSingle(entry);
+  updateStamp();
+}
+
+function baseName(name) {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+function downloadSingle(entry) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(entry.resultBlob);
+  a.download = baseName(entry.file.name) + '-compressed.' + entry.outExt;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+downloadAllBtn.addEventListener('click', async () => {
+  const done = items.filter(i => i.status === 'done');
+  if (!done.length) return;
+  if (done.length === 1) { downloadSingle(done[0]); return; }
+  downloadAllBtn.textContent = 'Zipping…';
+  const zip = new JSZip();
+  done.forEach(entry => {
+    zip.file(baseName(entry.file.name) + '-compressed.' + entry.outExt, entry.resultBlob);
+  });
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'compressed-images.zip';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  downloadAllBtn.textContent = 'Download all';
+});
+
+clearBtn.addEventListener('click', () => {
+  items.forEach(i => URL.revokeObjectURL(i.thumbUrl));
+  items = [];
+  results.innerHTML = '';
+  downloadAllBtn.style.display = 'none';
+  clearBtn.style.display = 'none';
+  stamp.style.visibility = 'hidden';
+  fileInput.value = '';
+});
+</script>
+</body>
+</html>
